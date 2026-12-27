@@ -4,13 +4,15 @@
 # both first-party pages. Ministry-owned exam archive content is intentionally outside this check.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-port="${PORT:-$(python3 -I -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')}"
+export UV_MANAGED_PYTHON=true
+python=(uv run --no-project --python 3.15 python -I)
+port="${PORT:-$("${python[@]}" -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')}"
 base="http://127.0.0.1:${port}"
 work="$(mktemp -d)"
 server=''
 trap 'if [[ -n "$server" ]]; then kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; fi; rm -rf "$work"' EXIT
 
-python3 -I -u -m http.server "$port" --bind 127.0.0.1 --directory docs >"$work/server.log" 2>&1 &
+"${python[@]}" -u -m http.server "$port" --bind 127.0.0.1 --directory docs >"$work/server.log" 2>&1 &
 server=$!
 # Ready only once this server has bound the port and answers: if it exits (e.g. the port is
 # taken), fail instead of testing whatever else listens there.
@@ -19,8 +21,9 @@ for _ in $(seq 150); do
   grep -q '^Serving HTTP on' "$work/server.log" && curl --noproxy '*' -fs -o /dev/null "$base/index.html" && break
   sleep 0.2
 done
-kill -0 "$server" 2>/dev/null && grep -q '^Serving HTTP on' "$work/server.log" \
-  || { echo "SMOKE FAILED: server did not start on $base"; cat "$work/server.log"; exit 1; }
+if ! kill -0 "$server" 2>/dev/null || ! grep -q '^Serving HTTP on' "$work/server.log"; then
+  echo "SMOKE FAILED: server did not start on $base"; cat "$work/server.log"; exit 1
+fi
 
 for path in /index.html /optagelsesprover.html; do
   # Read to a file: piping into grep -q can make curl fail with SIGPIPE.

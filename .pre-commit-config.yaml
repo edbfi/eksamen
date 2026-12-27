@@ -63,4 +63,4 @@ repos:
       - id: privileged-jobs
 
 # This zero-build static site has no project toolchain or local quality commands;
-# CI's smoke job serves docs/ statically (scripts/smoke.sh).
+# CI's smoke step serves docs/ statically (scripts/smoke.sh).
