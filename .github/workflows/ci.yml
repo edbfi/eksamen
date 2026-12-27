@@ -15,6 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions: { contents: read }
+    # A full rerun uploads a new artifact. A deploy-only retry reuses the successful upload.
+    outputs:
+      pages_artifact: github-pages-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -23,13 +26,13 @@ jobs:
       - id: python
         run: uv python install 3.15
       - uses: j178/prek-action@a823005f58e444f53aa44082571ac2cc45c38a87 # v3.1.3
-        with: { extra-args: "--all-files --hook-stage manual" }
+        with: { prek-version: latest-known, extra-args: "--all-files --hook-stage manual" }
       # Report smoke failures even when a hook fails.
       - if: ${{ !cancelled() && steps.python.outcome == 'success' }}
         run: bash scripts/smoke.sh
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with: { path: docs }
+        with: { path: docs, name: "github-pages-${{ github.run_attempt }}" }
   deploy:                                # Pages repos only
     needs: [ci-ok]
     if: always() && needs.ci-ok.result == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -47,3 +50,4 @@ jobs:
       - id: deploy
         if: steps.tip.outputs.current == 'true'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with: { artifact_name: "${{ needs.ci-ok.outputs.pages_artifact }}" }
