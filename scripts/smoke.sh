@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Smoke test of the site: serve docs/ statically, the way GitHub Pages does, and request
 # both first-party pages. Ministry-owned exam archive content is intentionally outside this check.
+# Local runs require curl and uv. uv downloads managed Python automatically if needed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export UV_MANAGED_PYTHON=true
