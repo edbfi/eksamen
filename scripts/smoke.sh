@@ -5,6 +5,7 @@
 # Local runs require curl and uv. uv downloads managed Python automatically if needed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+unset UV_PYTHON_PREFERENCE UV_MANAGED_PYTHON UV_NO_MANAGED_PYTHON VIRTUAL_ENV CONDA_PREFIX
 python=(uv run --isolated --managed-python --no-project --python 3.15 python -I)
 port="${PORT:-$("${python[@]}" -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')}"
 base="http://127.0.0.1:${port}"
