@@ -15,7 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions: { contents: read }
-    # A full rerun uploads a new artifact. A deploy-only retry reuses the successful upload.
+    # A deploy-only retry reuses the successful upload. After it expires (one day),
+    # rerun all jobs to upload a new artifact under a fresh attempt number.
     outputs:
       pages_artifact: github-pages-${{ github.run_attempt }}
     steps:
